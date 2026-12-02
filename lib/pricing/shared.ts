@@ -583,7 +583,9 @@ export function wrapKitRafterItems(rates: WrapKitRates, opts: {
   const suffix = opts.variant ? " " + opts.variant : "";
 
   if (opts.gutterType === "extruded" && opts.width1 > 0) {
-    items.push(li("Front Plate Gutter" + suffix + " (" + dim + ")", 1, opts.width1 + 1, rates.wrapRate, "", opts.colorGutterFascia));
+    // A wrap-kit board like the side plates and rafter tails, so it's in the
+    // Posts/Beam color - not the gutter's.
+    items.push(li("Front Plate Gutter" + suffix + " (" + dim + ")", 1, opts.width1 + 1, rates.wrapRate, "", opts.colorPostsBeam));
   }
   // Rafter tails, and the brackets that mount them, only apply when the
   // tails are actually exposed - none of this is needed on a job with no

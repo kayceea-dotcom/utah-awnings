@@ -370,3 +370,16 @@ describe("Post plates: square-cut with a beveled end cap (no mitered end cut / m
     expect(caps.rate).toBeCloseTo(RATES.endcap_2x6, 2);
   });
 });
+
+describe("Front plate color", () => {
+  it("is a wrap-kit board in the Posts/Beam color - same as side plates and rafter tails, not the gutter's", () => {
+    const inp = { ...newportBase(), gutterType: "extruded" as const, colorGutterFascia: "Slate" as const, colorPostsBeam: "Sandlewood" as const };
+    const out = calcNewport(inp);
+    const front = out.lineItems.find((i) => i.name.startsWith("Front Plate Gutter"))!;
+    const side = out.lineItems.find((i) => i.name.startsWith("Sideplates"))!;
+    const tails = out.lineItems.find((i) => i.name.startsWith("Rafter Tails"))!;
+    expect(front.color).toBe("Sandlewood");
+    expect(side.color).toBe("Sandlewood");
+    expect(tails.color).toBe("Sandlewood");
+  });
+});

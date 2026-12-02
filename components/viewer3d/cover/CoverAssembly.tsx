@@ -187,7 +187,7 @@ export default function CoverAssembly({ scene, showDimensions }: { scene: SceneC
               gutterOuterZFt={f.zFt + getGutterDepthFt("extruded") / 2}
               topYFt={getGutterTopY(f.heightFt)}
               wrapType={firstRun.wrapType}
-              colorName={scene.colors.gutterFascia}
+              colorName={scene.colors.postsBeam}
             />
           )}
         </group>

@@ -4,6 +4,7 @@ import { getMaterial } from "@/lib/scene/colors";
 
 // Same wrap kit material as SidePlates/PostWrap — "2x6" or "3x8" depending
 // on the wrap type selected, per the "Front Plate Gutter" pricing line item.
+// Colored like the rest of the wrap kit (Posts/Beam), not like the gutter.
 const FRONT_PLATE_PROFILES: Record<string, { thicknessInches: number; heightInches: number }> = {
   "2x6": { thicknessInches: 2, heightInches: 6 },
   "3x8": { thicknessInches: 3, heightInches: 8 },
