@@ -1,10 +1,12 @@
 "use client";
 
+import { useMemo } from "react";
 import { getMaterial } from "@/lib/scene/colors";
+import { endCutProfile, extrudeEndCut, tailDims, TAIL_SETBACK_FT, type TailStyle } from "./RafterTails";
 
 // Side plate material follows the wrap kit selection — "2x6" (2" x 6") or
-// "3x8" (3" x 8") — the same two options used for post plates and the front
-// plate, per the "Sideplates Cut One Side" pricing line item.
+// "3x8" (3" x 8") — the same board as the post plates, front plate and rafter
+// tails, per the "Sideplates Cut One Side" pricing line item.
 const SIDE_PLATE_PROFILES: Record<string, { thicknessInches: number; heightInches: number }> = {
   "2x6": { thicknessInches: 2, heightInches: 6 },
   "3x8": { thicknessInches: 3, heightInches: 8 },
@@ -18,10 +20,11 @@ export function sidePlateThicknessFt(wrapType: string): number {
 interface SidePlatesProps {
   xLeftFt: number;
   xRightFt: number;
-  projectionFt: number;
+  projectionFt: number; // house wall to the roof's front edge
   topYFt: number; // top of the plate - level with the front plate's top
   wrapType: string;
   colorName: string;
+  tailStyle?: TailStyle; // end cut - the same as the rafter tails
   // How far the plate's centre sits out from the roof edge (xLeft/xRight). With a
   // side fascia the plate goes on its outside face, so it's half the fascia's
   // thickness plus half its own; 0 puts it right on the edge.
@@ -29,23 +32,24 @@ interface SidePlatesProps {
 }
 
 // Not a cap sitting on top of the beam — a board that closes off the side of
-// the roof, running the full projection depth. It mounts on the OUTSIDE face of
-// the side fascia, the same way the front plate mounts on the outside of the
-// gutter, so the two are the same height with their tops level.
-export default function SidePlates({ xLeftFt, xRightFt, projectionFt, topYFt, wrapType, colorName, outwardOffsetFt = 0 }: SidePlatesProps) {
+// the roof. It mounts on the OUTSIDE face of the side fascia, the same way the
+// front plate mounts on the outside of the gutter, so the two are the same
+// height with their tops level. It runs from the house wall out past the front
+// of the roof, just like the rafter tails, and is cut with the same end.
+export default function SidePlates({
+  xLeftFt, xRightFt, projectionFt, topYFt, wrapType, colorName, tailStyle = "cove", outwardOffsetFt = 0,
+}: SidePlatesProps) {
   const material = getMaterial(colorName, { roughness: 0.5 });
-  const profile = SIDE_PLATE_PROFILES[wrapType] ?? SIDE_PLATE_PROFILES["2x6"];
-  const heightFt = profile.heightInches / 12;
-  const thicknessFt = profile.thicknessInches / 12;
-  const centerY = topYFt - heightFt / 2;
+  const thicknessFt = sidePlateThicknessFt(wrapType);
+  const geometry = useMemo(() => {
+    const d = tailDims(wrapType);
+    // The cut starts where the rafter tails start, a hair behind the front edge.
+    return extrudeEndCut(endCutProfile(tailStyle, d, Math.max(projectionFt - TAIL_SETBACK_FT, 0)), thicknessFt);
+  }, [tailStyle, wrapType, projectionFt, thicknessFt]);
   return (
     <>
-      <mesh position={[xLeftFt - outwardOffsetFt, centerY, projectionFt / 2]} material={material}>
-        <boxGeometry args={[thicknessFt, heightFt, projectionFt]} />
-      </mesh>
-      <mesh position={[xRightFt + outwardOffsetFt, centerY, projectionFt / 2]} material={material}>
-        <boxGeometry args={[thicknessFt, heightFt, projectionFt]} />
-      </mesh>
+      <mesh position={[xLeftFt - outwardOffsetFt, topYFt, 0]} geometry={geometry} material={material} />
+      <mesh position={[xRightFt + outwardOffsetFt, topYFt, 0]} geometry={geometry} material={material} />
     </>
   );
 }

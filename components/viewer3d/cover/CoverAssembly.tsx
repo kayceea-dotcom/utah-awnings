@@ -108,6 +108,7 @@ export default function CoverAssembly({ scene, showDimensions }: { scene: SceneC
                 heightFt={ROOF_PANEL_THICKNESS_FT}
                 colorName={scene.colors.postsBeam}
                 style={tailStyleFor(run.beamEndCut)}
+                wrapType={run.wrapType}
               />
             </group>
           )}
@@ -153,11 +154,11 @@ export default function CoverAssembly({ scene, showDimensions }: { scene: SceneC
           <SidePlates
             xLeftFt={firstRun.originOffsetFt}
             xRightFt={firstRun.originOffsetFt + firstRun.widthFt}
-            // Reach the front plate's outer face so the corner closes up.
-            projectionFt={firstRun.projectionFt + (scene.gutterType === "extruded" ? getGutterDepthFt("extruded") / 2 + sidePlateThicknessFt(firstRun.wrapType) : 0)}
+            projectionFt={firstRun.projectionFt}
             topYFt={getGutterTopY(ROOF_PANEL_THICKNESS_FT)}
             wrapType={firstRun.wrapType}
             colorName={scene.colors.postsBeam}
+            tailStyle={tailStyleFor(firstRun.beamEndCut)}
             outwardOffsetFt={scene.gutterType === "extruded" ? SIDE_FASCIA_THICKNESS_FT / 2 + sidePlateThicknessFt(firstRun.wrapType) / 2 : 0}
           />
         </group>
