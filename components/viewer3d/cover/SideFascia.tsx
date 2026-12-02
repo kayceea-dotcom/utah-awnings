@@ -3,7 +3,7 @@
 import { getMaterial } from "@/lib/scene/colors";
 
 export const SIDE_FASCIA_HEIGHT_FT = 0.5;
-const SIDE_FASCIA_THICKNESS_FT = 0.08;
+export const SIDE_FASCIA_THICKNESS_FT = 0.08;
 
 interface SideFasciaProps {
   xLeftFt: number;

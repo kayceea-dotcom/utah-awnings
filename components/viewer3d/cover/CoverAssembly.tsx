@@ -9,11 +9,11 @@ import RoofPanel from "./RoofPanel";
 import MultiSpanBeams from "./MultiSpanBeams";
 import Gutter, { getGutterTopY, getGutterDepthFt } from "./Gutter";
 import FrontPlate from "./FrontPlate";
-import SideFascia, { SIDE_FASCIA_HEIGHT_FT } from "./SideFascia";
+import SideFascia, { SIDE_FASCIA_THICKNESS_FT } from "./SideFascia";
 import RafterTails, { tailStyleFor } from "./RafterTails";
 import FanBeam from "./FanBeam";
 import PostWrap from "./PostWrap";
-import SidePlates from "./SidePlates";
+import SidePlates, { sidePlateThicknessFt } from "./SidePlates";
 import Downspouts from "./Downspouts";
 import Trim from "./Trim";
 import RecessedLights from "./RecessedLights";
@@ -153,14 +153,12 @@ export default function CoverAssembly({ scene, showDimensions }: { scene: SceneC
           <SidePlates
             xLeftFt={firstRun.originOffsetFt}
             xRightFt={firstRun.originOffsetFt + firstRun.widthFt}
-            projectionFt={firstRun.projectionFt}
-            topYFt={
-              scene.gutterType === "extruded"
-                ? ROOF_PANEL_THICKNESS_FT - SIDE_FASCIA_HEIGHT_FT
-                : getGutterTopY(ROOF_PANEL_THICKNESS_FT)
-            }
+            // Reach the front plate's outer face so the corner closes up.
+            projectionFt={firstRun.projectionFt + (scene.gutterType === "extruded" ? getGutterDepthFt("extruded") / 2 + sidePlateThicknessFt(firstRun.wrapType) : 0)}
+            topYFt={getGutterTopY(ROOF_PANEL_THICKNESS_FT)}
             wrapType={firstRun.wrapType}
             colorName={scene.colors.postsBeam}
+            outwardOffsetFt={scene.gutterType === "extruded" ? SIDE_FASCIA_THICKNESS_FT / 2 + sidePlateThicknessFt(firstRun.wrapType) / 2 : 0}
           />
         </group>
       )}

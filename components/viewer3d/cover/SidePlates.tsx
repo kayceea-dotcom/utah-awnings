@@ -10,20 +10,29 @@ const SIDE_PLATE_PROFILES: Record<string, { thicknessInches: number; heightInche
   "3x8": { thicknessInches: 3, heightInches: 8 },
 };
 
+// Thickness of the plate board for a wrap kit (the front plate uses the same board).
+export function sidePlateThicknessFt(wrapType: string): number {
+  return (SIDE_PLATE_PROFILES[wrapType] ?? SIDE_PLATE_PROFILES["2x6"]).thicknessInches / 12;
+}
+
 interface SidePlatesProps {
   xLeftFt: number;
   xRightFt: number;
   projectionFt: number;
-  topYFt: number; // attaches directly under the side fascia (or gutter, if no separate fascia)
+  topYFt: number; // top of the plate - level with the front plate's top
   wrapType: string;
   colorName: string;
+  // How far the plate's centre sits out from the roof edge (xLeft/xRight). With a
+  // side fascia the plate goes on its outside face, so it's half the fascia's
+  // thickness plus half its own; 0 puts it right on the edge.
+  outwardOffsetFt?: number;
 }
 
 // Not a cap sitting on top of the beam — a board that closes off the side of
-// the roof, running the full projection depth from the beam up to the
-// underside of the side fascia (matching how the front plate closes off the
-// front, under the gutter).
-export default function SidePlates({ xLeftFt, xRightFt, projectionFt, topYFt, wrapType, colorName }: SidePlatesProps) {
+// the roof, running the full projection depth. It mounts on the OUTSIDE face of
+// the side fascia, the same way the front plate mounts on the outside of the
+// gutter, so the two are the same height with their tops level.
+export default function SidePlates({ xLeftFt, xRightFt, projectionFt, topYFt, wrapType, colorName, outwardOffsetFt = 0 }: SidePlatesProps) {
   const material = getMaterial(colorName, { roughness: 0.5 });
   const profile = SIDE_PLATE_PROFILES[wrapType] ?? SIDE_PLATE_PROFILES["2x6"];
   const heightFt = profile.heightInches / 12;
@@ -31,10 +40,10 @@ export default function SidePlates({ xLeftFt, xRightFt, projectionFt, topYFt, wr
   const centerY = topYFt - heightFt / 2;
   return (
     <>
-      <mesh position={[xLeftFt, centerY, projectionFt / 2]} material={material}>
+      <mesh position={[xLeftFt - outwardOffsetFt, centerY, projectionFt / 2]} material={material}>
         <boxGeometry args={[thicknessFt, heightFt, projectionFt]} />
       </mesh>
-      <mesh position={[xRightFt, centerY, projectionFt / 2]} material={material}>
+      <mesh position={[xRightFt + outwardOffsetFt, centerY, projectionFt / 2]} material={material}>
         <boxGeometry args={[thicknessFt, heightFt, projectionFt]} />
       </mesh>
     </>
