@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   evenXs, layoutFromInputs, beamRows, addPost, movePost, removePost, setRowType,
-  addExtraBeam, removeExtraBeam, setExtraBeamPosition, respaceLayout, spansOf, setRowXs, type CoverLayout,
+  addExtraBeam, removeExtraBeam, setExtraBeamPosition, respaceLayout, spansOf, setRowXs, addPostAuto, type CoverLayout,
 } from "./coverLayout";
 import { computeCoverDiagramGeometry } from "./coverDiagramGeometry";
 import type { SketchRuns } from "./coverSketch";
@@ -216,5 +216,43 @@ describe("the cover diagram draws the exact post spots", () => {
 describe("setRowXs", () => {
   it("sorts and rounds", () => {
     expect(setRowXs(layoutFor(RECT), RECT, "front1", [10.004, 2]).xs1).toEqual([2, 10]);
+  });
+});
+
+describe("addPostAuto - add a post without hitting an exact spot", () => {
+  it("goes in the middle of the widest open stretch", () => {
+    const l = layoutFor(RECT, { posts1: 2, postLayout: { xs1: [2, 18] } });
+    const r = addPostAuto(l, RECT, "attached", "front1")!;
+    expect(r.x).toBe(10);
+    expect(r.layout.xs1).toEqual([2, 10, 18]);
+  });
+
+  it("keeps filling the biggest gap each time", () => {
+    let l = layoutFor(RECT, { posts1: 3, postLayout: { xs1: [2, 4, 18] } });
+    l = addPostAuto(l, RECT, "attached", "front1")!.layout;
+    expect(l.xs1).toEqual([2, 4, 11, 18]);
+  });
+
+  it("an empty beam gets one in the centre", () => {
+    const l = layoutFor(RECT, { posts1: 0 });
+    expect(addPostAuto(l, RECT, "attached", "front1")!.layout.xs1).toEqual([10]);
+  });
+
+  it("can use the stretch past the last post", () => {
+    const l = layoutFor(RECT, { posts1: 1, postLayout: { xs1: [2] } });
+    expect(addPostAuto(l, RECT, "attached", "front1")!.x).toBe(11.5);
+  });
+
+  it("says no when posts already fill the beam a foot apart", () => {
+    const xs = Array.from({ length: 21 }, (_, i) => i);
+    const l = setRowXs(layoutFor(RECT), RECT, "front1", xs);
+    expect(addPostAuto(l, RECT, "attached", "front1")).toBeNull();
+  });
+
+  it("works on additional and rear beams", () => {
+    const withExtra = addExtraBeam(layoutFor(RECT), RECT, 6, { type: "3x8", postHeight: 10 });
+    expect(addPostAuto(withExtra, RECT, "attached", "extra0")!.layout.extra[0].posts).toBe(3);
+    const free = layoutFor(RECT, { mountStyle: "freestanding", rearCount: 0 });
+    expect(addPostAuto(free, RECT, "freestanding", "rear")!.layout.rearXs).toEqual([10]);
   });
 });

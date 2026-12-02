@@ -10,7 +10,7 @@ import {
   type Pt, type SketchRuns,
 } from "@/lib/coverSketch";
 import {
-  layoutFromInputs, beamRows, addPost, movePost, removePost, setRowType, addExtraBeam, removeExtraBeam,
+  layoutFromInputs, beamRows, addPost, addPostAuto, movePost, removePost, setRowType, addExtraBeam, removeExtraBeam,
   setExtraBeamPosition, respaceLayout, spansOf, type CoverLayout, type LayoutSource, type BeamTypeSet,
 } from "@/lib/coverLayout";
 
@@ -76,6 +76,7 @@ export default function CoverSketchModal({ initial, onApply, onClose, applyNote,
   const [selPost, setSelPost] = useState<{ rowId: string; idx: number } | null>(null);
   const [dragPost, setDragPost] = useState<{ rowId: string; idx: number } | null>(null);
   const [placingBeam, setPlacingBeam] = useState(false);
+  const [notice, setNotice] = useState("");
   const movedRef = useRef(false);
 
   const analysis = useMemo(() => analyzeShape(shape), [shape]);
@@ -243,7 +244,7 @@ export default function CoverSketchModal({ initial, onApply, onClose, applyNote,
           <div>
             <p className="font-bold text-gray-900">Draw the cover</p>
             <p className="text-xs text-gray-500">
-              {on3d ? "Drag to turn the model. Pinch or scroll to zoom." : onBeams ? "Tap a beam to add a post. Drag a post to move it." : "Drag the dots. The top edge is the house wall."}
+              {on3d ? "Drag to turn the model. Pinch or scroll to zoom." : onBeams ? "Tap a beam or use Add a post. Drag a post to move it." : "Drag the dots. The top edge is the house wall."}
             </p>
           </div>
           <button onClick={onClose} className="p-2 -mr-2 text-gray-500" aria-label="Close"><X size={20} /></button>
@@ -353,6 +354,8 @@ export default function CoverSketchModal({ initial, onApply, onClose, applyNote,
                       const f = feetAt(e.clientX, e.clientY);
                       if (f && runs) {
                         const next = addPost(layout, runs, mount, row.id, f.x);
+                        if (!next) setNotice("Too close to another post - tap an open spot on the beam, or use Add a post.");
+                        else setNotice("");
                         if (next) {
                           changeLayout(next);
                           const idx = beamRows(runs, next, mount).find((r) => r.id === row.id)?.xs.findIndex((x) => Math.abs(x - snap(f.x)) < 0.01) ?? -1;
@@ -369,7 +372,7 @@ export default function CoverSketchModal({ initial, onApply, onClose, applyNote,
                     return (
                       <g key={"p" + i}>
                         <circle cx={px(x)} cy={py(row.y)} r={sel ? 10 : 8} fill="#111827" stroke={sel ? RED : "white"} strokeWidth={sel ? 3 : 2} />
-                        <circle cx={px(x)} cy={py(row.y)} r={20} fill="transparent" style={{ cursor: "grab", touchAction: "none" }}
+                        <circle cx={px(x)} cy={py(row.y)} r={13} fill="transparent" style={{ cursor: "grab", touchAction: "none" }}
                           onPointerDown={(e) => {
                             e.stopPropagation();
                             (e.currentTarget as Element).setPointerCapture(e.pointerId);
@@ -446,7 +449,7 @@ export default function CoverSketchModal({ initial, onApply, onClose, applyNote,
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
                 {rows.map((r) => (
-                  <button key={r.id} onClick={() => { setSelRow(r.id); setSelPost(null); }}
+                  <button key={r.id} onClick={() => { setSelRow(r.id); setSelPost(null); setNotice(""); }}
                     className={"text-xs font-semibold rounded-full px-3 py-1.5 border " +
                       (r.id === activeRow?.id ? "bg-red-50 border-red-300 text-red-700" : "bg-white border-gray-200 text-gray-700")}>
                     {r.label} <span className="font-normal text-gray-500">({r.xs.length} post{r.xs.length === 1 ? "" : "s"})</span>
@@ -498,7 +501,21 @@ export default function CoverSketchModal({ initial, onApply, onClose, applyNote,
                     {!activeRow.hasBeam && <span className="text-gray-500"> (no beam - posts sit at the front edge)</span>}
                   </p>
 
+                  {notice && <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">{notice}</p>}
+
                   <div className="flex flex-wrap gap-2">
+                    <button className="btn-secondary text-xs px-3 py-2"
+                      onClick={() => {
+                        if (!runs) return;
+                        const res = addPostAuto(layout, runs, mount, activeRow.id);
+                        if (!res) { setNotice("No room for another post on this beam."); return; }
+                        setNotice("");
+                        changeLayout(res.layout);
+                        const idx = beamRows(runs, res.layout, mount).find((r) => r.id === activeRow.id)?.xs.findIndex((x) => Math.abs(x - res.x) < 0.01) ?? -1;
+                        setSelPost(idx >= 0 ? { rowId: activeRow.id, idx } : null);
+                      }}>
+                      <Plus size={13} /> Add a post
+                    </button>
                     {selPost && selPost.rowId === activeRow.id && selPostX !== undefined && runs && (
                       <button className="btn-secondary text-xs px-3 py-2"
                         onClick={() => { changeLayout(removePost(layout, runs, mount, selPost.rowId, selPost.idx)); setSelPost(null); }}>

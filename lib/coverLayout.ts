@@ -200,6 +200,35 @@ export function addPost(layout: CoverLayout, runs: SketchRuns, mount: MountStyle
   return setRowXs(layout, runs, rowId, [...row.xs, x]);
 }
 
+/** Add a post without needing to hit an exact spot: it goes in the middle of the
+ *  widest open stretch of the beam (or the centre of an empty beam), and can be
+ *  dragged from there. Returns the new layout and where the post landed - null
+ *  when no gap is wide enough to fit another post a foot clear of its neighbours. */
+export function addPostAuto(
+  layout: CoverLayout, runs: SketchRuns, mount: MountStyle, rowId: string,
+): { layout: CoverLayout; x: number } | null {
+  const row = findRow(layout, runs, mount, rowId);
+  if (!row) return null;
+  const xs = row.xs.slice().sort((a, b) => a - b);
+  // Open stretches between the ends of the beam and the posts already on it.
+  // A stretch bounded by a beam end only needs room on its post side.
+  const stops = [row.x0, ...xs, row.x1];
+  let best: { x: number; room: number } | null = null;
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i];
+    const b = stops[i + 1];
+    const lo = i === 0 ? a : a + MIN_POST_GAP_FT;
+    const hi = i === stops.length - 2 ? b : b - MIN_POST_GAP_FT;
+    if (hi < lo) continue;
+    const room = b - a;
+    if (!best || room > best.room) best = { x: snap((lo + hi) / 2), room };
+  }
+  if (!best) return null;
+  const x = Math.min(Math.max(best.x, row.x0), row.x1);
+  if (xs.some((p) => Math.abs(p - x) < MIN_POST_GAP_FT)) return null;
+  return { layout: setRowXs(layout, runs, rowId, [...xs, x]), x };
+}
+
 /** Slide a post along its beam, staying a foot clear of its neighbours. */
 export function movePost(layout: CoverLayout, runs: SketchRuns, mount: MountStyle, rowId: string, index: number, rawX: number): CoverLayout | null {
   const row = findRow(layout, runs, mount, rowId);
