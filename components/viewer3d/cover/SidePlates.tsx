@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { getMaterial } from "@/lib/scene/colors";
-import { endCutProfile, extrudeEndCut, tailDims, TAIL_SETBACK_FT, type TailStyle } from "./RafterTails";
+import { endCutProfile, extrudeEndCut, tailDims, type TailStyle } from "./RafterTails";
 
 // Side plate material follows the wrap kit selection — "2x6" (2" x 6") or
 // "3x8" (3" x 8") — the same board as the post plates, front plate and rafter
@@ -20,7 +20,7 @@ export function sidePlateThicknessFt(wrapType: string): number {
 interface SidePlatesProps {
   xLeftFt: number;
   xRightFt: number;
-  projectionFt: number; // house wall to the roof's front edge
+  tailStartZFt: number; // house wall to where the rafter tails start (the front plate's outer face)
   topYFt: number; // top of the plate - level with the front plate's top
   wrapType: string;
   colorName: string;
@@ -37,15 +37,15 @@ interface SidePlatesProps {
 // height with their tops level. It runs from the house wall out past the front
 // of the roof, just like the rafter tails, and is cut with the same end.
 export default function SidePlates({
-  xLeftFt, xRightFt, projectionFt, topYFt, wrapType, colorName, tailStyle = "cove", outwardOffsetFt = 0,
+  xLeftFt, xRightFt, tailStartZFt, topYFt, wrapType, colorName, tailStyle = "square", outwardOffsetFt = 0,
 }: SidePlatesProps) {
   const material = getMaterial(colorName, { roughness: 0.5 });
   const thicknessFt = sidePlateThicknessFt(wrapType);
   const geometry = useMemo(() => {
     const d = tailDims(wrapType);
-    // The cut starts where the rafter tails start, a hair behind the front edge.
-    return extrudeEndCut(endCutProfile(tailStyle, d, Math.max(projectionFt - TAIL_SETBACK_FT, 0)), thicknessFt);
-  }, [tailStyle, wrapType, projectionFt, thicknessFt]);
+    // The cut starts where the rafter tails start, so the plate ends at the same tip.
+    return extrudeEndCut(endCutProfile(tailStyle, d, Math.max(tailStartZFt, 0)), thicknessFt);
+  }, [tailStyle, wrapType, tailStartZFt, thicknessFt]);
   return (
     <>
       <mesh position={[xLeftFt - outwardOffsetFt, topYFt, 0]} geometry={geometry} material={material} />

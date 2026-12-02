@@ -5,16 +5,18 @@ import { useMemo } from "react";
 import { Instances, Instance } from "@react-three/drei";
 import { getMaterial } from "@/lib/scene/colors";
 
-// Decorative rafter tails, as they look on a finished wrap-kit cover: corbel-
-// style blocks hanging from the roof's top edge and reaching out past it - full
-// height at the roof edge, swooping down to a thin lip at the tip (a cove cut),
-// or a straight diagonal for a beveled/mitered end. They're cut from the same
-// board as the wrap kit (2x6 or 3x8), so they're that board's size - and the
-// side plates run out past the front with the very same end cut.
+// Rafter tails on a wrap-kit cover. They mount to the OUTSIDE face of the front
+// plate (not the gutter or the panels) and reach straight out from it, level
+// with the front plate. They're cut from the same board as the wrap kit
+// (2x6 or 3x8), so they're that board's size - and the side plates run out to
+// the same tip with the very same end cut.
+//
+// The curved (cove) and diagonal (bevel) end cuts are kept for later, but tails
+// are drawn square for now - see tailStyleFor.
 export interface TailDims {
   widthFt: number; // thickness of the board (across the cover)
   heightFt: number; // tall face of the board
-  lengthFt: number; // how far the tail reaches past the roof's front edge
+  lengthFt: number; // how far the tail reaches out from the front plate
   lipFt: number; // thickness of the thin tip
 }
 
@@ -23,12 +25,14 @@ export function tailDims(wrapType: string): TailDims {
   return { widthFt: 2 / 12, heightFt: 6 / 12, lengthFt: 1.1, lipFt: 1.25 / 12 };
 }
 
-// The tail tucks slightly behind the front edge so it joins it.
-export const TAIL_SETBACK_FT = 0.1;
+export type TailStyle = "square" | "cove" | "bevel";
 
-export type TailStyle = "cove" | "bevel";
+// Square-cut tails for now, whatever beam end cut is picked. Flip this off to get
+// the S-curve (scallop/corbel) and diagonal (beveled/mitered) cuts back.
+const SQUARE_TAILS_FOR_NOW = true;
 
 export function tailStyleFor(endCut: string): TailStyle {
+  if (SQUARE_TAILS_FOR_NOW) return "square";
   return endCut === "beveled" || endCut === "mitered" ? "bevel" : "cove";
 }
 
@@ -36,12 +40,18 @@ export function tailStyleFor(endCut: string): TailStyle {
 // of the board (z), y = down from the top. `backFt` is the plain stretch before
 // the cut begins - 0 for a tail, the length from the house wall for a side plate.
 export function endCutProfile(style: TailStyle, d: TailDims, backFt = 0): THREE.Shape {
-  const cut = d.lengthFt + TAIL_SETBACK_FT; // length of the shaped part
+  const cut = d.lengthFt; // length of the shaped part
   const L = backFt + cut;
   const H = d.heightFt;
   const s = new THREE.Shape();
   s.moveTo(0, 0);
   s.lineTo(L, 0);
+  if (style === "square") {
+    s.lineTo(L, -H);
+    s.lineTo(0, -H);
+    s.lineTo(0, 0);
+    return s;
+  }
   s.lineTo(L, -d.lipFt);
   if (style === "bevel") {
     s.lineTo(backFt + cut * 0.3, -H);
@@ -67,17 +77,16 @@ export function extrudeEndCut(shape: THREE.Shape, thicknessFt: number): THREE.Ex
 
 interface RafterTailsProps {
   xs: number[]; // absolute X positions
-  zFt: number; // roofline edge Z — the tail starts flush here and extends out past it
-  heightFt: number; // Y of the tail's flat top (the roof's top surface)
+  zFt: number; // Z of the front plate's outer face - the tail starts flush here and reaches out
+  heightFt: number; // Y of the tail's flat top (level with the front plate's top)
   colorName: string;
   style?: TailStyle;
   wrapType?: string;
 }
 
 // Order front-to-back is panel -> gutter -> front plate -> rafter tail — the
-// rafter tail is the outermost, most forward piece, extending out past the
-// gutter/front plate rather than terminating at the roofline.
-export default function RafterTails({ xs, zFt, heightFt, colorName, style = "cove", wrapType = "2x6" }: RafterTailsProps) {
+// rafter tail is the outermost, most forward piece, fixed to the front plate.
+export default function RafterTails({ xs, zFt, heightFt, colorName, style = "square", wrapType = "2x6" }: RafterTailsProps) {
   const geometry = useMemo(() => {
     const d = tailDims(wrapType);
     return extrudeEndCut(endCutProfile(style, d), d.widthFt);
@@ -89,7 +98,7 @@ export default function RafterTails({ xs, zFt, heightFt, colorName, style = "cov
   return (
     <Instances limit={xs.length} geometry={geometry} material={material}>
       {xs.map((x, i) => (
-        <Instance key={i} position={[x, heightFt, zFt - TAIL_SETBACK_FT]} />
+        <Instance key={i} position={[x, heightFt, zFt]} />
       ))}
     </Instances>
   );

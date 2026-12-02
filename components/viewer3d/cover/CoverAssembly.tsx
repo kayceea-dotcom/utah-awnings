@@ -33,6 +33,14 @@ function wrapProfile(beamType: string, wrapType: string) {
   return { widthInches: column * 12, heightInches: getBeamProfile(beamType).heightInches };
 }
 
+// Where the rafter tails (and the side plates' tips) start: the outer face of the
+// front plate, which sits on the outside of the gutter. A roll-form gutter is
+// its own front plate, so there the tails mount to the gutter's face.
+function tailStartZ(projectionFt: number, gutterType: string, wrapType: string): number {
+  const gutterFace = projectionFt + getGutterDepthFt(gutterType) / 2;
+  return gutterType === "extruded" ? gutterFace + sidePlateThicknessFt(wrapType) : gutterFace;
+}
+
 function frontEdgeHeight(run: RunConfig): number {
   return computeFrontEdgeHeightFt(run.postHeightFt, run.projectionFt, run.roofPitchDeg);
 }
@@ -100,17 +108,15 @@ export default function CoverAssembly({ scene, showDimensions }: { scene: SceneC
             />
           )}
           {run.rafterTails.enabled && (
-            // The tails are the roof's own rafters poking out, so they tilt with it.
-            <group position={[0, run.postHeightFt, 0]} rotation={[(run.roofPitchDeg * Math.PI) / 180, 0, 0]}>
-              <RafterTails
-                xs={run.rafterTails.positions.map((p) => run.originOffsetFt + p.x)}
-                zFt={run.projectionFt}
-                heightFt={ROOF_PANEL_THICKNESS_FT}
-                colorName={scene.colors.postsBeam}
-                style={tailStyleFor(run.beamEndCut)}
-                wrapType={run.wrapType}
-              />
-            </group>
+            // Fixed to the front plate: they start at its outer face and sit level with its top.
+            <RafterTails
+              xs={run.rafterTails.positions.map((p) => run.originOffsetFt + p.x)}
+              zFt={tailStartZ(run.projectionFt, scene.gutterType, run.wrapType)}
+              heightFt={frontEdgeHeight(run) + ROOF_PANEL_THICKNESS_FT}
+              colorName={scene.colors.postsBeam}
+              style={tailStyleFor(run.beamEndCut)}
+              wrapType={run.wrapType}
+            />
           )}
           {showDimensions && <DimensionOverlay run={run} />}
         </group>
@@ -154,7 +160,7 @@ export default function CoverAssembly({ scene, showDimensions }: { scene: SceneC
           <SidePlates
             xLeftFt={firstRun.originOffsetFt}
             xRightFt={firstRun.originOffsetFt + firstRun.widthFt}
-            projectionFt={firstRun.projectionFt}
+            tailStartZFt={tailStartZ(firstRun.projectionFt, scene.gutterType, firstRun.wrapType)}
             topYFt={getGutterTopY(ROOF_PANEL_THICKNESS_FT)}
             wrapType={firstRun.wrapType}
             colorName={scene.colors.postsBeam}
